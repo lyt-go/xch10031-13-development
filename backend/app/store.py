@@ -9,6 +9,9 @@ import sqlite3
 
 from app.seed import SEED_ROWS
 
+# 补班批次和逐塔凭条是业务内部台账，不在运营概览里单独露脸。
+INTERNAL_MODULES = {"duty_backfill_batch", "duty_backfill_receipt"}
+
 
 class Store:
     def __init__(self):
@@ -31,17 +34,32 @@ class Store:
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
-    def edit(self, module):
+    def edit(self, *modules):
+        """Open one write transaction across one or more modules.
+
+        A single module is the common case; spanning several modules keeps
+        缺班、批次和凭条 atomically consistent (a 凭条 can never point at a
+        批次 that was not committed).
+        """
+        if not modules:
+            raise ValueError("至少需要一个模块才能开启写事务")
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
-            try:
-                yield
+            records = {}
+            for module in modules:
+                # 内部台账模块可能在种子数据里没有登记，这里按需建行。
                 db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
+                    "INSERT OR IGNORE INTO modules VALUES (?, '[]')", (module,)
                 )
+                records[module] = self.read(db, module)
+            token = self.active.set((db, records))
+            try:
+                yield records
+                for module, rows in records.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(rows, ensure_ascii=False), module),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +76,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records = active
+            if module in records:
+                return records[module]
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 
@@ -72,6 +92,8 @@ class Store:
             for key, encoded in db.execute(
                 "SELECT name, records FROM modules ORDER BY name"
             ):
+                if key in INTERNAL_MODULES:
+                    continue
                 rows = json.loads(encoded)
                 modules.append(
                     dict(

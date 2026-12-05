@@ -251,3 +251,26 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 批量补班工作台 */
+.board-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 0 0 15px; }
+.board-toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.board-toolbar input, .board-toolbar select { font: inherit; border: 1px solid #9eafa4; border-radius: 6px; padding: 8px; min-width: 12em; }
+.tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.tab-bar .btn.active { background: #dce9cc; border-color: #708c70; font-weight: 700; }
+.slot-note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.selection-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.selection-chip { background: #e6ede7; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.result-tag { display: inline-block; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.result-已办理, .result-已签到 { background: #dcf2e4; color: #1c6b3a; }
+.result-冲突 { background: #fde2e1; color: #b42318; }
+.result-无效, .result-重复 { background: #fdf0d5; color: #8a5a00; }
+.result-可签到 { background: #dbeafe; color: #1d4ed8; }
+.result-无有效凭条 { background: #eceff3; color: #475569; }
+.slip-card { border: 1px dashed #708c70; border-radius: 8px; padding: 10px 12px; background: #fbfdf9; margin-bottom: 8px; }
+.slip-no { font-family: "IBM Plex Mono", monospace; font-size: 13px; }
+.slip-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.batch-list { display: flex; flex-direction: column; gap: 6px; }
+.batch-row { display: grid; grid-template-columns: 1.2fr 1fr repeat(3, .6fr) 1fr; gap: 8px; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.batch-row button { justify-self: start; }
+.hint-text { background: #fff8e5; border: 1px solid #ecd9a7; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #7a5600; margin: 10px 0; }

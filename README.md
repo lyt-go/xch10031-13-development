@@ -69,6 +69,36 @@ npm run dev
 | 志愿者队伍 | `volunteer_team` | 志愿档案 | 队伍名称、负责人、队伍人数 |
 | 经费支出 | `fund_expend` | 经费台账 | 支出项目、资金来源、预算金额 |
 
+## 值守批量补班
+
+值守记录里的缺班（状态「缺班」）可以批量补班，入口在工作台「值班日志」页的
+「批量补班」按钮，以及侧栏 `#/duty-backfill`（`frontend/src/views/DutyBackfillView.vue`）。
+
+业务规则（实现见 `backend/app/services/duty_backfill.py`）：
+
+- 缺班以「塔台编号 + 值班日期 + 班次时段」三元组核对；同名塔台不同日期的晚班是两处缺班，
+  不会互相覆盖。提交时客户端带的核对键和缺班记录逐项比对，不一致按无效处理。
+- 同一三元组同时只允许一张有效值守凭条；后到的替补组返回「冲突」，先到组的凭条和值班记录不变。
+- 批次按批次号幂等：重交同一批次原样返回首次逐塔结果，不新增凭条、不改动已领塔台的队伍；
+  部分办理时可按批次号查回每一处结果，再对未办理的塔台换组提交。
+- 巡护队从逐塔回执领取凭条（凭条号 + 班号），队员签到后值守记录按实际领到的班号确认补位；
+  错队、错班号、重复签到都会被拒绝。
+- 前端把选中的缺班和批次号存本机草稿，断网后可从原批次号重开，查看哪处还能领取凭条，
+  以及同塔台另一日期同班段有没有被改动。
+
+接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/duty-backfill/queue` | 缺班队列与凭条占用 |
+| POST | `/api/duty-backfill/batches` | 提交批量补班（`batch_no`、`提交班组`、`items`） |
+| GET | `/api/duty-backfill/batches` | 最近批次 |
+| GET | `/api/duty-backfill/batches/{批次号}` | 批次逐塔结果与凭条 |
+| GET | `/api/duty-backfill/receipts` | 凭条列表（可按批次号过滤） |
+| POST | `/api/duty-backfill/check-in` | 队员按凭条班号签到补位 |
+
+端到端演练：`cd backend && .venv/bin/python -m app.tests_duty_backfill`（用临时库，不写 runtime）。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
